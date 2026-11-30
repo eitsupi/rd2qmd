@@ -1108,9 +1108,9 @@ dependencies = [
 
 [[package]]
 name = "r-description"
-version = "0.4.1"
+version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7b53aafcdfcc401939c3a77b3f781c1cc9a594757f7f21f78706942469a347d6"
+checksum = "01217fe0e2f8a18edccc0e4cc7f166cf02a8ada570596fed93224c9cb418c90c"
 dependencies = [
  "deb822-derive",
  "deb822-fast",
