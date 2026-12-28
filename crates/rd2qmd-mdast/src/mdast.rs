@@ -175,6 +175,7 @@ pub struct Link {
 pub struct Image {
     pub url: String,
     pub title: Option<String>,
+    /// Plain text, without Markdown escaping.
     pub alt: String,
 }
 

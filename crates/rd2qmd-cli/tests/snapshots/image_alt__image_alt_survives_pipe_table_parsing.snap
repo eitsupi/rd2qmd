@@ -1,0 +1,55 @@
+---
+source: crates/rd2qmd-cli/tests/image_alt.rs
+expression: "structure(&markdown, Options::ENABLE_TABLES)"
+---
++ Heading { level: H1, id: None, classes: [], attrs: [] }
+  Text("Test")
+- Heading(H1)
++ Heading { level: H2, id: None, classes: [], attrs: [] }
+  Text("Description")
+- Heading(H2)
++ Table([Left, Left])
+  + TableHead
+    + TableCell
+      + Image(Inline, "plot.png", "", "")
+        Text("[a")
+        Text("|b")
+        Text("] ")
+        Text("\\")
+        Text("| c")
+      - Image
+    - TableCell
+    + TableCell
+      Text("next")
+    - TableCell
+  - TableHead
+- Table
++ Heading { level: H2, id: None, classes: [], attrs: [] }
+  Text("Arguments")
+- Heading(H2)
++ Table([Left, Left])
+  + TableHead
+    + TableCell
+      Text("Argument")
+    - TableCell
+    + TableCell
+      Text("Description")
+    - TableCell
+  - TableHead
+  + TableRow
+    + TableCell
+      Code("x")
+    - TableCell
+    + TableCell
+      Text("### next ")
+      Text("| ")
+      + Image(Inline, "x.png", "", "")
+        Text("a")
+        Text("|b")
+      - Image
+      Text(" ")
+      InlineHtml(Borrowed("<br>"))
+      Text("body")
+    - TableCell
+  - TableRow
+- Table

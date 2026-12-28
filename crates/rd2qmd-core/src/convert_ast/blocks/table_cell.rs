@@ -102,7 +102,7 @@ fn flatten_block_node_for_table_cell(node: &Node) -> Vec<Node> {
             result.push(Node::Html(Html { value: flattened }));
         }
         Node::DefinitionList(list) => {
-            // Unlike `Math`/`Heading` below, a `\describe{}` item's body is
+            // Unlike `Math` below, a `\describe{}` item's body is
             // produced by `convert_block_content` (see the `RdTag::Describe`
             // arm of `convert_block`), so it can itself contain a nested
             // `Table` whose cells were *already* escaped once by
@@ -150,18 +150,18 @@ fn flatten_block_node_for_table_cell(node: &Node) -> Vec<Node> {
                 }
             }
         }
-        Node::Math(_) | Node::Heading(_) => {
-            // Same graceful-degradation approach as `Table` above, but
-            // these two variants are never pre-escaped by
-            // `sanitize_table_cell_inline_nodes` before reaching here (a
-            // `Heading` here only ever holds a nested `\section`'s inline
-            // title text, never a nested block -- see
-            // `convert_section_like_block`), so any backslash already
-            // present is genuine content (e.g. semantic TeX in a `\deqn`).
-            // Escape blindly, for the same reason as the `Code` arm above:
-            // this preserves a literal backslash in the rendered output
-            // instead of letting the outer pipe-table row splitter silently
-            // consume it.
+        Node::Heading(heading) => {
+            // Sanitize individual inlines before rendering. A blanket replacement
+            // afterwards would double-escape pipes in image alt text.
+            let heading = Node::heading(
+                heading.depth,
+                sanitize_table_cell_inline_nodes(&heading.children),
+            );
+            let value = replace_line_endings_with_space(&node_to_markdown_string(&heading));
+            result.push(Node::Html(Html { value }));
+        }
+        Node::Math(_) => {
+            // As for Code, any existing backslash is part of the raw TeX.
             let markdown = node_to_markdown_string(node);
             let flattened = replace_line_endings_with_space(&markdown).replace('|', "\\|");
             result.push(Node::Html(Html { value: flattened }));
@@ -245,8 +245,8 @@ pub(super) fn sanitize_table_cell_inline_node(node: &Node) -> Node {
             });
         }
         Node::Image(image) => {
+            // Leave alt text raw. The writer handles line endings, pipes and backslashes.
             image.url = replace_line_endings_with_space(&image.url).replace('|', "\\|");
-            image.alt = replace_line_endings_with_space(&image.alt).replace('|', "\\|");
             if let Some(title) = &mut image.title {
                 *title = replace_line_endings_with_space(title).replace('|', "\\|");
             }
