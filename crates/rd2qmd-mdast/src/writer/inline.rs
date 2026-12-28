@@ -127,7 +127,12 @@ impl<'a> Writer<'a> {
 
     pub(super) fn write_image(&mut self, img: &crate::mdast::Image) {
         self.output.push_str("![");
-        self.output.push_str(&img.alt);
+        for ch in img.alt.chars() {
+            if matches!(ch, '\\' | '[' | ']') {
+                self.output.push('\\');
+            }
+            self.output.push(ch);
+        }
         self.output.push_str("](");
         self.output.push_str(&format_link_destination(&img.url));
         if let Some(title) = &img.title {

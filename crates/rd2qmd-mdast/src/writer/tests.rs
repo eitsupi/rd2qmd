@@ -325,6 +325,19 @@ fn test_image() {
 }
 
 #[test]
+fn test_image_alt_brackets() {
+    let root = Root::new(vec![Node::paragraph(vec![Node::image(
+        "plot.png",
+        r"Interval (0, 1] and [2, 3) \ sample",
+    )])]);
+    let qmd = mdast_to_qmd(&root, &WriterOptions::default());
+    assert_eq!(
+        qmd,
+        "![Interval (0, 1\\] and \\[2, 3) \\\\ sample](plot.png)\n"
+    );
+}
+
+#[test]
 fn test_image_with_title() {
     let mut title = String::from(r#"Image "Title""#);
     title.push('\r');
