@@ -127,8 +127,12 @@ impl<'a> Writer<'a> {
 
     pub(super) fn write_image(&mut self, img: &crate::mdast::Image) {
         self.output.push_str("![");
-        for ch in img.alt.chars() {
-            if matches!(ch, '\\' | '[' | ']') {
+        // Escape raw alt text once, including pipes so images are safe in table cells.
+        for ch in super::replace_line_endings_with_space(&img.alt).chars() {
+            if matches!(
+                ch,
+                '\\' | '[' | ']' | '|' | '`' | '*' | '_' | '$' | '<' | '&' | '^' | '~' | '@'
+            ) {
                 self.output.push('\\');
             }
             self.output.push(ch);

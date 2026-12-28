@@ -353,6 +353,52 @@ fn converts_tabular_alignment_rows_and_sanitized_cells() {
 }
 
 #[test]
+fn image_alt_pipes_do_not_split_table_cells() {
+    let table = tagged(
+        RdTag::Tabular,
+        vec![
+            group(vec![text("ll")]),
+            group(vec![
+                tagged(
+                    RdTag::Figure,
+                    vec![
+                        group(vec![verb("plot.png")]),
+                        group(vec![verb(r"[a|b] \| c")]),
+                    ],
+                ),
+                tagged(RdTag::Tab, vec![]),
+                text("next"),
+            ]),
+        ],
+    );
+    let markdown = convert_to_markdown_text(&[table], &context(false));
+    assert_eq!(
+        markdown.lines().next(),
+        Some(r"| ![\[a\|b\] \\\| c](plot.png) | next |")
+    );
+}
+
+#[test]
+fn pipe_table_heading_escapes_image_alt_once() {
+    let image = tagged(
+        RdTag::Figure,
+        vec![group(vec![verb("x")]), group(vec![verb("a|b")])],
+    );
+    let section = tagged(
+        RdTag::Subsection,
+        vec![
+            group(vec![text("next | "), image]),
+            group(vec![text("body")]),
+        ],
+    );
+    let document = argument_document_with_description(vec![section]);
+    let arguments: Vec<_> = document.arguments_lossy().collect();
+    let converted = convert_arguments(&arguments, ArgumentsFormat::PipeTable, &context(false));
+    let markdown = mdast_to_qmd(&Root::new(converted), &WriterOptions::default());
+    assert!(markdown.contains(r"next \| ![a\|b](x)"), "{markdown}");
+}
+
+#[test]
 fn converts_tabular_block_math_to_pipe_escaped_inline_math() {
     let table = tagged(
         RdTag::Tabular,

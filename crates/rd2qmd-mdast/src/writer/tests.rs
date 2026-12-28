@@ -338,6 +338,27 @@ fn test_image_alt_brackets() {
 }
 
 #[test]
+fn image_alt_round_trips_as_plain_text() {
+    use pulldown_cmark::{Event, Parser, Tag, TagEnd};
+
+    let alt = "`x[1]` $x[1]$ *b* _c_ &lt; <br>\r\n[a|b] \\| c";
+    let root = Root::new(vec![Node::paragraph(vec![Node::image("plot.png", alt)])]);
+    let qmd = mdast_to_qmd(&root, &WriterOptions::default());
+    let mut text = String::new();
+    let mut images = 0;
+    for event in Parser::new(&qmd) {
+        match event {
+            Event::Start(Tag::Image { .. }) => images += 1,
+            Event::Text(value) => text.push_str(&value),
+            Event::Start(Tag::Paragraph) | Event::End(TagEnd::Paragraph | TagEnd::Image) => {}
+            other => panic!("unexpected markup in image: {other:?}"),
+        }
+    }
+    assert_eq!(images, 1);
+    assert_eq!(text, alt.replace("\r\n", " "));
+}
+
+#[test]
 fn test_image_with_title() {
     let mut title = String::from(r#"Image "Title""#);
     title.push('\r');
