@@ -125,10 +125,13 @@ impl<'a> Writer<'a> {
         self.output.push(')');
     }
 
-    pub(super) fn write_image(&mut self, img: &crate::mdast::Image) {
-        self.output.push_str("![");
-        // Escape raw alt text once, including pipes so images are safe in table cells.
-        for ch in super::replace_line_endings_with_space(&img.alt).chars() {
+    /// Escape CommonMark label delimiters and backslashes, code and emphasis
+    /// markers, HTML and entity openers, and pipe-table separators. Pandoc also
+    /// recognizes math ($), superscripts (^), subscripts (~) and citations (@).
+    /// Handle pipes and literal backslashes in one pass even outside tables so
+    /// callers can always supply the same plain text.
+    fn write_image_alt(&mut self, alt: &str) {
+        for ch in super::replace_line_endings_with_space(alt).chars() {
             if matches!(
                 ch,
                 '\\' | '[' | ']' | '|' | '`' | '*' | '_' | '$' | '<' | '&' | '^' | '~' | '@'
@@ -137,6 +140,11 @@ impl<'a> Writer<'a> {
             }
             self.output.push(ch);
         }
+    }
+
+    pub(super) fn write_image(&mut self, img: &crate::mdast::Image) {
+        self.output.push_str("![");
+        self.write_image_alt(&img.alt);
         self.output.push_str("](");
         self.output.push_str(&format_link_destination(&img.url));
         if let Some(title) = &img.title {
