@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-28
+
+### Fixed
+
+- Escape Markdown syntax in image alt text. Previously, alt text with an unmatched bracket (for example `\figure{plot.png}{Interval (0, 1]}`) made Pandoc read the whole image as plain text. (#131)
+  - Rust API: `rd2qmd_mdast::Image::alt` is now treated as plain text, and the writer escapes it. Callers that escaped the text themselves must pass it unescaped.
+
 ## [0.7.0] - 2026-11-14
 
 ### Added
