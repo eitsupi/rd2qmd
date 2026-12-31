@@ -1,0 +1,10 @@
+# Versions of the external renderers used to check the generated Markdown.
+# After changing one, run `mise lock` to update mise.lock.
+
+[settings]
+lockfile = true
+
+[tools]
+"github:jgm/pandoc" = "3.7.0.2"
+"github:quarto-dev/q2" = "2.0.56"
+"github:quarto-dev/quarto-cli" = "1.11.10"

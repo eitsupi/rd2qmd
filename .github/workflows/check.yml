@@ -6,6 +6,8 @@ on:
       - .github/workflows/check.yml
       - crates/**
       - Cargo.*
+      - mise.toml
+      - mise.lock
       - "!**/*.md"
   push:
     branches:
@@ -14,6 +16,8 @@ on:
       - .github/workflows/check.yml
       - crates/**
       - Cargo.*
+      - mise.toml
+      - mise.lock
       - "!**/*.md"
   workflow_dispatch:
 
@@ -101,9 +105,11 @@ jobs:
       - name: Cache Rust
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # Pandoc is a second oracle for the writer's block structure tests.
-      - uses: r-lib/actions/setup-pandoc@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
+      # mise.toml and mise.lock define the versions.
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
-          pandoc-version: "3.7.0.2"
+          min_version: "2026.12.21"
+          install_args: "--locked"
       - name: Run tests
         env:
           RD2QMD_REQUIRE_PANDOC: "1"
