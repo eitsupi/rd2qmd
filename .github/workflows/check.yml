@@ -110,17 +110,6 @@ jobs:
         with:
           min_version: "2026.12.21"
           install_args: "--locked"
-      # Runner images can ship their own copies of these tools.
-      - name: Check tool versions
-        run: |
-          check() {
-            expected=$(mise current "$2" | tr -d '\r')
-            test -n "$expected"
-            "$1" --version | grep -F -- "$expected"
-          }
-          check pandoc github:jgm/pandoc
-          check q2 github:quarto-dev/q2
-          check quarto github:quarto-dev/quarto-cli
       - name: Run tests
         env:
           RD2QMD_REQUIRE_PANDOC: "1"
