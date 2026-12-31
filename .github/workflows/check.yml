@@ -6,6 +6,8 @@ on:
       - .github/workflows/check.yml
       - crates/**
       - Cargo.*
+      - mise.toml
+      - mise.lock
       - "!**/*.md"
   push:
     branches:
@@ -14,6 +16,8 @@ on:
       - .github/workflows/check.yml
       - crates/**
       - Cargo.*
+      - mise.toml
+      - mise.lock
       - "!**/*.md"
   workflow_dispatch:
 
@@ -108,7 +112,6 @@ jobs:
           install_args: "--locked"
       # Runner images can ship their own copies of these tools.
       - name: Check tool versions
-        shell: bash
         run: |
           check() {
             expected=$(mise current "$2" | tr -d '\r')
