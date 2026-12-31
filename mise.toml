@@ -5,6 +5,6 @@
 lockfile = true
 
 [tools]
-"github:jgm/pandoc" = "3.7.0.2"
+"github:jgm/pandoc" = "3.15"
 "github:quarto-dev/q2" = "2.0.56"
 "github:quarto-dev/quarto-cli" = "1.11.10"

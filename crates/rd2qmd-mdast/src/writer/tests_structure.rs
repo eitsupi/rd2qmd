@@ -262,6 +262,9 @@ para "B"
 "#,
             None,
         ),
+        // Known limitation: Pandoc 3.11+ reads a nested ordered list that does not
+        // start at 1 as text. When https://github.com/jgm/pandoc/issues/12298 is
+        // fixed, replace the Pandoc tree with `None` to expect the list again.
         (
             "dl ordered list with wide numbers only",
             vec![
@@ -285,8 +288,20 @@ deflist
         plain "b"
 para "B"
 "#,
-            None,
+            Some(
+                r#"
+deflist
+  term "T"
+  def
+    plain "9. a"
+    plain "10. b"
+para "B"
+"#,
+            ),
         ),
+        // Pandoc 3.8+ treats a definition with no blank line after its term as
+        // tight, so its paragraphs are plain even next to other blocks.
+        // pulldown-cmark keeps them as paragraphs.
         (
             "dl list then paragraph",
             vec![
@@ -306,8 +321,20 @@ deflist
     para "P"
 para "B"
 "#,
-            None,
+            Some(
+                r#"
+deflist
+  term "T"
+  def
+    list tight
+      item
+        plain "a"
+    plain "P"
+para "B"
+"#,
+            ),
         ),
+        // Pandoc reads a tight definition, as above.
         (
             "dl para then list",
             vec![
@@ -332,7 +359,20 @@ deflist
         plain "b"
 para "B"
 "#,
-            None,
+            Some(
+                r#"
+deflist
+  term "T"
+  def
+    plain "D"
+    list tight
+      item
+        plain "a"
+      item
+        plain "b"
+para "B"
+"#,
+            ),
         ),
         (
             "dl two terms",
@@ -357,8 +397,7 @@ para "B"
 "#,
             None,
         ),
-        // pulldown-cmark decides paragraphs for the whole definition list, Pandoc
-        // per definition.
+        // Pandoc reads a tight definition, as above.
         (
             "dl two terms, code then term",
             vec![
@@ -386,7 +425,7 @@ para "B"
 deflist
   term "T1"
   def
-    para "D1"
+    plain "D1"
     code "x\n"
   term "T2"
   def
@@ -395,8 +434,7 @@ para "B"
 "#,
             ),
         ),
-        // pulldown-cmark decides paragraphs for the whole definition list, Pandoc
-        // per definition.
+        // Pandoc reads a tight definition, as above.
         (
             "dl two terms, list then term",
             vec![
@@ -426,7 +464,7 @@ para "B"
 deflist
   term "T1"
   def
-    para "D1"
+    plain "D1"
     list tight
       item
         plain "a"
@@ -437,8 +475,7 @@ para "B"
 "#,
             ),
         ),
-        // pulldown-cmark decides paragraphs for the whole definition list, Pandoc
-        // per definition.
+        // Pandoc reads a tight definition, as above.
         (
             "dl two terms, nested dl then term",
             vec![
@@ -472,7 +509,7 @@ para "B"
 deflist
   term "T1"
   def
-    para "D1"
+    plain "D1"
     deflist
       term "U"
       def
