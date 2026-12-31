@@ -1,0 +1,28 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": [
+    "mise"
+  ],
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": null,
+  "schedule": [
+    "* 0-5 * * 1"
+  ],
+  "minimumReleaseAge": "7 days",
+  "packageRules": [
+    {
+      "matchManagers": [
+        "mise"
+      ],
+      "groupName": "mise tools"
+    },
+    {
+      "description": "Pandoc patch releases can have a fourth version component, which semver drops.",
+      "matchPackageNames": [
+        "jgm/pandoc"
+      ],
+      "versioning": "loose"
+    }
+  ]
+}
