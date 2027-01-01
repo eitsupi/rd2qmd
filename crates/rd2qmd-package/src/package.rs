@@ -24,7 +24,7 @@ pub struct RdPackage {
     pub(crate) root: PathBuf,
     /// List of Rd files in the package
     pub(crate) files: Vec<PathBuf>,
-    /// Alias index: maps alias names to Rd file basenames (without extension)
+    /// Alias index: maps alias names to root-relative paths (without extension)
     pub(crate) alias_index: HashMap<String, String>,
     /// Format of the files in this package
     pub(crate) format: InputFormat,
@@ -54,7 +54,7 @@ impl RdPackage {
         }
 
         let files = collect_files(path, recursive, format)?;
-        let alias_index = build_alias_index(&files, format)?;
+        let alias_index = build_alias_index(path, &files, format)?;
 
         Ok(Self {
             root: path.to_path_buf(),
@@ -74,14 +74,14 @@ impl RdPackage {
         &self.files
     }
 
-    /// Get the alias index (maps alias names to Rd file basenames)
+    /// Get the alias index (maps alias names to root-relative paths without extensions)
     pub fn alias_index(&self) -> &HashMap<String, String> {
         &self.alias_index
     }
 
-    /// Get the target filename for a given alias
+    /// Get the root-relative target path for a given alias
     ///
-    /// Returns the Rd file basename (without extension) that contains this alias,
+    /// Returns the slash-separated path (without extension) that contains this alias,
     /// or None if the alias is not found.
     pub fn resolve_alias(&self, alias: &str) -> Option<&str> {
         self.alias_index.get(alias).map(|s| s.as_str())
@@ -156,28 +156,31 @@ pub(crate) fn load_document(
     }
 }
 
-/// Build an alias index from a list of documentation files
-///
-/// Returns a HashMap mapping alias names to file basenames (without extension)
+/// Path shared by link targets and the topic index, without the input extension.
+pub(crate) fn topic_path(root: &Path, file: &Path) -> String {
+    file.strip_prefix(root)
+        .expect("package files are collected under the package root")
+        .with_extension("")
+        .to_string_lossy()
+        .replace(std::path::MAIN_SEPARATOR, "/")
+}
+
 pub(crate) fn build_alias_index(
+    root: &Path,
     files: &[PathBuf],
     format: InputFormat,
 ) -> Result<HashMap<String, String>> {
     let mut index = HashMap::new();
 
     for file in files {
-        let basename = file
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or("")
-            .to_string();
+        let target = topic_path(root, file);
 
         let (doc, _source_files, _diagnostics) = load_document(file, format)?;
 
         for alias in doc.aliases_lossy() {
             let alias = alias.trim().to_string();
             if !alias.is_empty() {
-                index.insert(alias, basename.clone());
+                index.insert(alias, target.clone());
             }
         }
 
@@ -185,7 +188,7 @@ pub(crate) fn build_alias_index(
         if let Some(name_field) = doc.name_lossy() {
             let name = extract_text_ref(name_field.body_ref()).trim().to_string();
             if !name.is_empty() {
-                index.insert(name, basename.clone());
+                index.insert(name, target);
             }
         }
     }

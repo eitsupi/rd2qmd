@@ -145,6 +145,12 @@ The config file (`_rd2qmd.toml`) additionally supports
 `links.internal_link_url` to override how alias-resolved internal links are
 rendered (e.g. `/reference/{file}.html` for a site with its own URL layout).
 
+With `--recursive`, links such as `{file}.qmd` are relative to the linking
+page. For example, `nested/b.qmd` links to `../a.qmd`. Templates starting
+with `{file}` or `./{file}` use this behavior. With a prefix such as
+`/reference/{file}.html`, the target path is relative to the output root,
+so links to the nested page become `/reference/nested/b.html`.
+
 #### Known limitation: unqualified links cannot be attributed to a package
 
 The Rd source of an unqualified link (`\link{topic}`) does not say which
@@ -207,7 +213,9 @@ rd2qmd index tmp_ast/ --input-format ast
 
 `index` also accepts `--input-format <rd|ast>` (see [AST JSON I/O](#ast-json-io)) to scan `.json` files instead of `.Rd` files.
 
-The index includes topic name, output file, title, aliases, and lifecycle stage:
+The index includes topic name, output file, title, aliases, and lifecycle stage.
+The `file` field is relative to the output root (e.g. `nested/b.qmd`), regardless
+of where you save the index.
 
 ```json
 {

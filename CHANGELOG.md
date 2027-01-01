@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Preserve subdirectories in internal links and topic indexes with `--recursive`. (#136)
+  - Rust API: `RdPackage::alias_index()` and `resolve_alias()` now return paths relative to the package root without the file extension (e.g. `nested/b`).
+
 ## [0.7.1] - 2026-12-28
 
 ### Fixed

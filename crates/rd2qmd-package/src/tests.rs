@@ -23,7 +23,7 @@ fn test_build_alias_index() {
     fs::write(&rd_path, rd_content).unwrap();
 
     let files = vec![rd_path];
-    let index = build_alias_index(&files, InputFormat::Rd).unwrap();
+    let index = build_alias_index(dir.path(), &files, InputFormat::Rd).unwrap();
 
     assert_eq!(index.get("my_func"), Some(&"my_func".to_string()));
     assert_eq!(index.get("my_func_alias"), Some(&"my_func".to_string()));
@@ -1246,4 +1246,67 @@ fn test_ast_json_version_mismatch_reported_as_parse_error() {
         RdPackage::from_directory_with_format(json_dir.path(), false, InputFormat::AstJson);
     assert!(result.is_err());
     assert!(result.unwrap_err().to_string().contains("broken.json"));
+}
+
+#[test]
+fn recursive_links_and_topic_index_preserve_directories() {
+    let dir = tempdir().unwrap();
+    let out = tempdir().unwrap();
+    for (file, rd) in [
+        (
+            "a.Rd",
+            r"\name{a}\title{A}\description{See \link{alias_b}.}",
+        ),
+        (
+            "nested/b.test.Rd",
+            r"\name{b}\alias{alias_b}\title{B}\description{See \link{a}, \link{c}, \link{d}.}",
+        ),
+        (
+            "nested/c.Rd",
+            r"\name{c}\title{C}\description{See \link{b}.}",
+        ),
+        (
+            "other/d.Rd",
+            r"\name{d}\title{D}\description{See \link{b}.}",
+        ),
+    ] {
+        let path = dir.path().join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, rd).unwrap();
+    }
+
+    let package = RdPackage::from_directory(dir.path(), true).unwrap();
+    let options = PackageConvertOptions {
+        output_dir: out.path().to_owned(),
+        output_extension: "md".into(),
+        ..Default::default()
+    };
+    let result = PackageConverter::new(&package, options.clone())
+        .convert()
+        .unwrap();
+    assert_eq!(result.conversion.success_count, 4);
+    let read = |file| fs::read_to_string(out.path().join(file)).unwrap();
+    assert!(read("a.md").contains("(nested/b.test.md)"));
+    let b = read("nested/b.test.md");
+    assert!(b.contains("(../a.md)"));
+    assert!(b.contains("(c.md)"));
+    assert!(b.contains("(../other/d.md)"));
+    assert!(read("nested/c.md").contains("(b.test.md)"));
+
+    let index = generate_topic_index(
+        &package,
+        &TopicIndexOptions {
+            output_extension: "md".into(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(index.topics[1].file, "nested/b.test.md");
+
+    let site = PackageConvertOptions {
+        internal_link_url: Some("/reference/{file}.html".into()),
+        ..options
+    };
+    PackageConverter::new(&package, site).convert().unwrap();
+    assert!(read("other/d.md").contains("(/reference/nested/b.test.html)"));
 }
