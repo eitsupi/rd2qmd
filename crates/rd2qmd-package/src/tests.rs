@@ -1312,3 +1312,41 @@ fn recursive_links_and_topic_index_preserve_directories() {
     PackageConverter::new(&package, site).convert().unwrap();
     assert!(read("other/d.md").contains("(/reference/v%232/b.test.html?x=1#b)"));
 }
+
+#[test]
+fn recursive_link_templates_choose_the_base_for_file() {
+    let dir = tempdir().unwrap();
+    fs::create_dir(dir.path().join("nested")).unwrap();
+    fs::write(
+        dir.path().join("nested/a.Rd"),
+        r"\name{a}\title{A}\description{See \link{b}.}",
+    )
+    .unwrap();
+    fs::write(dir.path().join("b.Rd"), r"\name{b}\title{B}").unwrap();
+    let package = RdPackage::from_directory(dir.path(), true).unwrap();
+
+    for (template, expected) in [
+        ("{file}.qmd", "../b.qmd"),
+        ("./{file}.qmd", "./../b.qmd"),
+        ("reference/{file}.html", "reference/b.html"),
+        ("/reference/{file}.html", "/reference/b.html"),
+        (
+            "https://example.com/{file}.html",
+            "https://example.com/b.html",
+        ),
+    ] {
+        let out = tempdir().unwrap();
+        let options = PackageConvertOptions {
+            output_dir: out.path().to_owned(),
+            output_extension: "qmd".into(),
+            internal_link_url: Some(template.into()),
+            ..Default::default()
+        };
+        PackageConverter::new(&package, options).convert().unwrap();
+        let page = fs::read_to_string(out.path().join("nested/a.qmd")).unwrap();
+        assert!(
+            page.contains(&format!("]({expected})")),
+            "{template}: {page}"
+        );
+    }
+}

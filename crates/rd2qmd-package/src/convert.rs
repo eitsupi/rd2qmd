@@ -493,3 +493,26 @@ pub(crate) fn convert_single_file(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Path, relative_link};
+
+    #[test]
+    fn relative_links_preserve_the_target_stem() {
+        for (dir, target, expected) in [
+            ("nested", "a", "../a"),
+            ("nested", "nested/b", "b"),
+            ("a/b", "a/c", "../c"),
+            ("a/b", "c/d", "../../c/d"),
+            ("a/b", "a/b", "../b"),
+            ("", "nested/b", "nested/b"),
+        ] {
+            assert_eq!(
+                relative_link(Path::new(dir), target),
+                expected,
+                "{dir:?} to {target}"
+            );
+        }
+    }
+}

@@ -145,11 +145,22 @@ The config file (`_rd2qmd.toml`) additionally supports
 `links.internal_link_url` to override how alias-resolved internal links are
 rendered (e.g. `/reference/{file}.html` for a site with its own URL layout).
 
-With `--recursive`, links such as `{file}.qmd` are relative to the linking
-page. For example, `nested/b.qmd` links to `../a.qmd`. Templates starting
-with `{file}` or `./{file}` use this behavior. With a prefix such as
-`/reference/{file}.html`, the target path is relative to the output root,
-so links to the nested page become `/reference/nested/b.html`.
+With `--recursive`, only templates starting with `{file}` or `./{file}` use
+a path relative to the linking page for `{file}`. All other templates use
+a path relative to the output root. For example, when `nested/a.qmd` links
+to topic `b` at the output root, the template determines the generated URL.
+
+| Template | Generated URL |
+| --- | --- |
+| `{file}.qmd` | `../b.qmd` |
+| `./{file}.qmd` | `./../b.qmd` |
+| `reference/{file}.html` | `reference/b.html` |
+| `/reference/{file}.html` | `/reference/b.html` |
+| `https://example.com/{file}.html` | `https://example.com/b.html` |
+
+A relative prefix such as `reference/` leaves the URL relative to the linking
+page. A browser viewing `/nested/a.html` resolves `reference/b.html` to
+`/nested/reference/b.html`. Use `/reference/` to link from the site root.
 
 #### Known limitation: unqualified links cannot be attributed to a package
 
@@ -214,8 +225,9 @@ rd2qmd index tmp_ast/ --input-format ast
 `index` also accepts `--input-format <rd|ast>` (see [AST JSON I/O](#ast-json-io)) to scan `.json` files instead of `.Rd` files.
 
 The index includes topic name, output file, title, aliases, and lifecycle stage.
-The `file` field is relative to the output root (e.g. `nested/b.qmd`), regardless
-of where you save the index.
+The `file` field is a filesystem path relative to the output root, regardless
+of where you save the index. It preserves the filename without percent-encoding.
+For example, the index stores `v#2/c.qmd` even when a link uses `v%232/c.qmd`.
 
 ```json
 {
