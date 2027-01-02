@@ -1220,6 +1220,7 @@ name = "rd2qmd-core"
 version = "0.7.1"
 dependencies = [
  "insta",
+ "percent-encoding",
  "rd-ast",
  "rd2qmd-mdast",
  "serde",

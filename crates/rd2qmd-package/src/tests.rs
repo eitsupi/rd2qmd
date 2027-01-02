@@ -1258,13 +1258,10 @@ fn recursive_links_and_topic_index_preserve_directories() {
             r"\name{a}\title{A}\description{See \link{alias_b}.}",
         ),
         (
-            "nested/b.test.Rd",
+            "v#2/b.test.Rd",
             r"\name{b}\alias{alias_b}\title{B}\description{See \link{a}, \link{c}, \link{d}.}",
         ),
-        (
-            "nested/c.Rd",
-            r"\name{c}\title{C}\description{See \link{b}.}",
-        ),
+        ("v#2/c.Rd", r"\name{c}\title{C}\description{See \link{b}.}"),
         (
             "other/d.Rd",
             r"\name{d}\title{D}\description{See \link{b}.}",
@@ -1286,12 +1283,12 @@ fn recursive_links_and_topic_index_preserve_directories() {
         .unwrap();
     assert_eq!(result.conversion.success_count, 4);
     let read = |file| fs::read_to_string(out.path().join(file)).unwrap();
-    assert!(read("a.md").contains("(nested/b.test.md)"));
-    let b = read("nested/b.test.md");
+    assert!(read("a.md").contains("(v%232/b.test.md)"));
+    let b = read("v#2/b.test.md");
     assert!(b.contains("(../a.md)"));
     assert!(b.contains("(c.md)"));
     assert!(b.contains("(../other/d.md)"));
-    assert!(read("nested/c.md").contains("(b.test.md)"));
+    assert!(read("v#2/c.md").contains("(b.test.md)"));
 
     let index = generate_topic_index(
         &package,
@@ -1301,12 +1298,17 @@ fn recursive_links_and_topic_index_preserve_directories() {
         },
     )
     .unwrap();
-    assert_eq!(index.topics[1].file, "nested/b.test.md");
+    assert!(
+        index
+            .topics
+            .iter()
+            .any(|topic| topic.file == "v#2/b.test.md")
+    );
 
     let site = PackageConvertOptions {
-        internal_link_url: Some("/reference/{file}.html".into()),
+        internal_link_url: Some("/reference/{file}.html?x=1#{topic}".into()),
         ..options
     };
     PackageConverter::new(&package, site).convert().unwrap();
-    assert!(read("other/d.md").contains("(/reference/nested/b.test.html)"));
+    assert!(read("other/d.md").contains("(/reference/v%232/b.test.html?x=1#b)"));
 }

@@ -909,11 +909,11 @@ fn pipe_table_escapes_literal_pipes_in_resolved_links() {
         vec![text("a|b")],
     )]);
     let arguments: Vec<_> = document.arguments_lossy().collect();
-    let alias_map = HashMap::from([("alias".to_owned(), "target|variant".to_owned())]);
+    let alias_map = HashMap::from([("alias".to_owned(), "target".to_owned())]);
     let context = BlockConversionContext {
         inline: InlineConversionContext {
             links: LinkResolutionContext {
-                internal_link_url: Some("{file}.qmd#{topic}"),
+                internal_link_url: Some("{file}|variant.qmd#{topic}"),
                 alias_map: Some(&alias_map),
                 ..LinkResolutionContext::default()
             },
