@@ -41,7 +41,7 @@ pub struct PackageConvertOptions {
     /// Number of parallel jobs (None = use all CPUs)
     pub parallel_jobs: Option<usize>,
     /// URL template for internal links resolved via the alias index.
-    /// Use `{file}` as placeholder for the alias-resolved file basename and
+    /// Use `{file}` as placeholder for the extensionless target path and
     /// `{topic}` for the link topic.
     /// If None, the template is derived from `output_extension` as
     /// `{file}.<output_extension>`.
@@ -351,6 +351,19 @@ pub(crate) fn has_keyword_internal(doc: &rd2qmd_core::RdDocument) -> bool {
         .any(|keyword| keyword.eq_ignore_ascii_case("internal"))
 }
 
+/// Remove shared directories, keeping the target stem even if it matches
+/// a directory name in the source path.
+fn relative_link(dir: &Path, mut target: &str) -> String {
+    let mut parts = dir.iter();
+    while let Some(part) = parts.next() {
+        match target.split_once('/') {
+            Some((head, rest)) if part == head => target = rest,
+            _ => return "../".repeat(1 + parts.count()) + target,
+        }
+    }
+    target.to_owned()
+}
+
 /// Convert a single Rd file
 pub(crate) fn convert_single_file(
     input: &Path,
@@ -374,10 +387,25 @@ pub(crate) fn convert_single_file(
                 .internal_link_url
                 .clone()
                 .unwrap_or_else(|| format!("{{file}}.{}", options.output_extension));
+            let relative = input.strip_prefix(&package.root).unwrap_or(input);
+            // A prefix such as /reference/ supplies its own base for {file}.
+            let alias_map = if (internal_link_url.starts_with("{file}")
+                || internal_link_url.starts_with("./{file}"))
+                && let Some(parent) = relative.parent()
+                && !parent.as_os_str().is_empty()
+            {
+                package
+                    .alias_index
+                    .iter()
+                    .map(|(alias, target)| (alias.clone(), relative_link(parent, target)))
+                    .collect()
+            } else {
+                package.alias_index.clone()
+            };
             let converter_options = RdToMdastOptions {
                 include_title_heading: !options.frontmatter,
                 internal_link_url: Some(internal_link_url),
-                alias_map: Some(package.alias_index.clone()),
+                alias_map: Some(alias_map),
                 unqualified_link_url: options.unqualified_link_url.clone(),
                 package_urls: options.package_urls.clone(),
                 external_link_url: options.external_link_url.clone(),
@@ -437,7 +465,6 @@ pub(crate) fn convert_single_file(
             let qmd = mdast_to_qmd(&mdast, &writer_options);
 
             // Determine output path
-            let relative = input.strip_prefix(&package.root).unwrap_or(input);
             let output_path = options
                 .output_dir
                 .join(relative)
@@ -463,6 +490,29 @@ pub(crate) fn convert_single_file(
         }
         Err(ConvertError::Failed(msg, diagnostics)) => {
             ConvertOutcome::Failed(input.to_path_buf(), msg, diagnostics)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Path, relative_link};
+
+    #[test]
+    fn relative_links_preserve_the_target_stem() {
+        for (dir, target, expected) in [
+            ("nested", "a", "../a"),
+            ("nested", "nested/b", "b"),
+            ("a/b", "a/c", "../c"),
+            ("a/b", "c/d", "../../c/d"),
+            ("a/b", "a/b", "../b"),
+            ("", "nested/b", "nested/b"),
+        ] {
+            assert_eq!(
+                relative_link(Path::new(dir), target),
+                expected,
+                "{dir:?} to {target}"
+            );
         }
     }
 }

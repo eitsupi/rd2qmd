@@ -151,7 +151,7 @@ expression: schema
           ]
         },
         "internal_link_url": {
-          "description": "URL template for internal links resolved via the alias index.\nUse {file} for the alias-resolved file basename and {topic} for the\nlink topic. (default: derived from the output format as \"{file}.<ext>\")",
+          "description": "URL template for internal links resolved via the alias index.\nUse {file} for the extensionless target path and {topic} for the\nlink topic. (default: derived from the output format as \"{file}.<ext>\")",
           "type": [
             "string",
             "null"

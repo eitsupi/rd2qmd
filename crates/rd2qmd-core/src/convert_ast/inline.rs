@@ -422,6 +422,14 @@ fn resolve_qualified_link(
     }
 }
 
+// Keep path separators and RFC 3986 unreserved characters literal.
+const FILE_PATH_ENCODE_SET: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC
+    .remove(b'/')
+    .remove(b'-')
+    .remove(b'.')
+    .remove(b'_')
+    .remove(b'~');
+
 fn resolve_unqualified_link(
     topic: &str,
     display: String,
@@ -429,9 +437,10 @@ fn resolve_unqualified_link(
 ) -> Node {
     if let Some(target_file) = context.alias_map.and_then(|alias_map| alias_map.get(topic)) {
         if let Some(template) = context.internal_link_url {
+            let file = percent_encoding::utf8_percent_encode(target_file, FILE_PATH_ENCODE_SET);
             Node::link(
                 template
-                    .replace("{file}", target_file)
+                    .replace("{file}", &file.to_string())
                     .replace("{topic}", topic),
                 vec![Node::inline_code(display)],
             )
@@ -729,7 +738,7 @@ mod tests {
                 vec![text("display")],
             )],
         );
-        let alias_map = HashMap::from([("alias".to_owned(), "target".to_owned())]);
+        let alias_map = HashMap::from([("alias".to_owned(), "../v#2/a?%20 {topic}".to_owned())]);
         let context = InlineConversionContext {
             links: LinkResolutionContext {
                 internal_link_url: Some("{file}.qmd#{topic}"),
@@ -743,7 +752,7 @@ mod tests {
         assert_eq!(
             convert_inline_node_with_context(&node, &context),
             Some(Node::link(
-                "target.qmd#alias",
+                "../v%232/a%3F%2520%20%7Btopic%7D.qmd#alias",
                 vec![Node::inline_code("display")],
             ))
         );

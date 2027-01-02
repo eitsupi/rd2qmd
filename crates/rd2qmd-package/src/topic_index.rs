@@ -6,14 +6,14 @@ use std::path::Path;
 
 use crate::convert::FileDiagnostics;
 use crate::error::{PackageError, Result};
-use crate::package::{InputFormat, RdPackage, load_document};
+use crate::package::{InputFormat, RdPackage, load_document, topic_path};
 
 /// Information about a single topic (Rd file) for index generation
 #[derive(Debug, Clone, Serialize)]
 pub struct TopicInfo {
     /// Topic name (from \name{})
     pub name: String,
-    /// Output filename (e.g., "foo.qmd")
+    /// Path relative to the output directory (e.g., "nested/foo.qmd")
     pub file: String,
     /// Topic title (from \title{})
     pub title: String,
@@ -84,7 +84,12 @@ pub fn generate_topic_index_with_diagnostics(
     let mut diagnostics = Vec::new();
 
     for file in &package.files {
-        match extract_topic_info_with_diagnostics(file, &options.output_extension, package.format) {
+        match extract_topic_info_with_diagnostics(
+            &package.root,
+            file,
+            &options.output_extension,
+            package.format,
+        ) {
             Ok((info, file_diagnostics)) => {
                 if !file_diagnostics.is_empty() {
                     diagnostics.push(FileDiagnostics {
@@ -121,6 +126,7 @@ pub fn generate_topic_index_with_diagnostics(
 }
 
 fn extract_topic_info_with_diagnostics(
+    root: &Path,
     file: &Path,
     output_extension: &str,
     format: InputFormat,
@@ -145,9 +151,7 @@ fn extract_topic_info_with_diagnostics(
         ..extract_rd_metadata(&doc)
     };
 
-    // Determine output filename
-    let basename = file.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-    let output_file = format!("{}.{}", basename, output_extension);
+    let output_file = format!("{}.{output_extension}", topic_path(root, file));
 
     Ok((
         TopicInfo {

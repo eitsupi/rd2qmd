@@ -150,7 +150,7 @@ pub struct LinksConfig {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unqualified_link_url: Option<String>,
     /// URL template for internal links resolved via the alias index.
-    /// Use {file} for the alias-resolved file basename and {topic} for the
+    /// Use {file} for the extensionless target path and {topic} for the
     /// link topic. (default: derived from the output format as "{file}.<ext>")
     #[serde(skip_serializing_if = "Option::is_none")]
     pub internal_link_url: Option<String>,
